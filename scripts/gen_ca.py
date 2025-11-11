@@ -1,2 +1,53 @@
-"""Create Root CA (RSA + self-signed X.509) using cryptography.""" 
-raise NotImplementedError("students: implement CA generation")
+# scripts/gen_ca.py
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import rsa
+from cryptography import x509
+from cryptography.x509.oid import NameOID
+from datetime import datetime, timedelta
+import os
+
+def main():
+    os.makedirs("certs", exist_ok=True)
+
+    # 1️⃣ Generate CA private key
+    ca_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+
+    # 2️⃣ Build subject and issuer (same since self-signed)
+    subject = issuer = x509.Name([
+        x509.NameAttribute(NameOID.COUNTRY_NAME, "PK"),
+        x509.NameAttribute(NameOID.STATE_OR_PROVINCE_NAME, "Punjab"),
+        x509.NameAttribute(NameOID.LOCALITY_NAME, "Lahore"),
+        x509.NameAttribute(NameOID.ORGANIZATION_NAME, "SecureChat Root CA"),
+        x509.NameAttribute(NameOID.COMMON_NAME, "SecureChat Root CA"),
+    ])
+
+    # 3️⃣ Build certificate
+    ca_cert = (
+        x509.CertificateBuilder()
+        .subject_name(subject)
+        .issuer_name(issuer)
+        .public_key(ca_key.public_key())
+        .serial_number(x509.random_serial_number())
+        .not_valid_before(datetime.utcnow())
+        .not_valid_after(datetime.utcnow() + timedelta(days=1095))  # 3 years
+        .add_extension(x509.BasicConstraints(ca=True, path_length=None), critical=True)
+        .sign(private_key=ca_key, algorithm=hashes.SHA256())
+    )
+
+    # 4️⃣ Save private key & certificate
+    with open("certs/ca_key.pem", "wb") as f:
+        f.write(
+            ca_key.private_bytes(
+                encoding=serialization.Encoding.PEM,
+                format=serialization.PrivateFormat.TraditionalOpenSSL,
+                encryption_algorithm=serialization.NoEncryption(),
+            )
+        )
+
+    with open("certs/ca_cert.pem", "wb") as f:
+        f.write(ca_cert.public_bytes(serialization.Encoding.PEM))
+
+    print("✅ Root CA generated: certs/ca_cert.pem and certs/ca_key.pem")
+
+if __name__ == "__main__":
+    main()
