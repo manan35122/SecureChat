@@ -30,33 +30,36 @@ SecureChat is a secure, end-to-end encrypted chat application built with Python.
 ---
 
 ## Project Structure
+
+```
 SecureChat/
 │
 ├─ app/
-│ ├─ server.py # Main server file
-│ ├─ replay_attack.py # Replay attack testing script
-│ ├─ tamper.py # Message tampering testing script
+│  ├─ server.py           # Main server file
+│  ├─ replay_attack.py    # Replay attack testing script
+│  ├─ tamper.py           # Message tampering testing script
 │
 ├─ crypto/
-│ ├─ aes.py # AES encryption/decryption
-│ ├─ dh.py # Diffie-Hellman key exchange
-│ └─ pki.py # Certificate verification and RSA functions
+│  ├─ aes.py              # AES encryption/decryption
+│  ├─ dh.py               # Diffie-Hellman key exchange
+│  └─ pki.py              # Certificate verification and RSA functions
 │
 ├─ storage/
-│ ├─ db.py # Database (MySQL) handling
-│ └─ transcript.py # Transcript saving and session receipt
+│  ├─ db.py               # Database (MySQL) handling
+│  └─ transcript.py       # Transcript saving and session receipt
 │
 ├─ common/
-│ └─ protocol.py # Authentication message protocol
+│  └─ protocol.py         # Authentication message protocol
 │
-├─ certs/ # Certificates and keys (do NOT push to GitHub)
-│ ├─ server_cert.pem
-│ ├─ server_key.pem
-│ └─ ca_cert.pem
+├─ certs/                 # Certificates and keys (do NOT push to GitHub)
+│  ├─ server_cert.pem
+│  ├─ server_key.pem
+│  └─ ca_cert.pem
 │
-├─ .venv/ # Virtual environment (ignored in Git)
+├─ .venv/                 # Virtual environment (ignored in Git)
 ├─ .gitignore
 └─ README.md
+```
 
 ---
 
@@ -66,69 +69,78 @@ SecureChat/
 ```bash
 git clone <your-repo-url>
 cd SecureChat
-Create and activate a virtual environment:
+```
 
-bash
-Copy code
+2. Create and activate a virtual environment:
+```bash
 python -m venv .venv
 # Windows
 .venv\Scripts\activate
 # macOS/Linux
 source .venv/bin/activate
-Install dependencies:
+```
 
-bash
-Copy code
+3. Install dependencies:
+```bash
 pip install -r requirements.txt
-Setup MySQL database:
+```
 
-sql
-Copy code
+4. Setup MySQL database:
+```sql
 CREATE DATABASE secure_chat;
 CREATE USER 'root'@'localhost' IDENTIFIED BY '<your-password>';
 GRANT ALL PRIVILEGES ON secure_chat.* TO 'root'@'localhost';
-Usage
-Run the server:
+```
 
-bash
-Copy code
+---
+
+## Usage
+
+1. **Run the server**:
+```bash
 cd app
 python server.py
-Run testing scripts (optional):
+```
 
-bash
-Copy code
+2. **Run testing scripts** (optional):
+```bash
 python replay_attack.py
 python tamper.py
-Connect clients using a client application (not included here) that follows the SecureChat protocol.
+```
 
-Security Notes
-All certificates (*.pem) and keys (*.key) are excluded from GitHub using .gitignore.
+3. **Connect clients** using a client application (not included here) that follows the SecureChat protocol.
 
-Session receipts are only generated after actual chat messages are exchanged, not during registration/login.
+---
 
-The server checks for replay attacks by validating sequence numbers.
+## Security Notes
 
-All messages are signed and verified using RSA to prevent tampering.
+- All certificates (`*.pem`) and keys (`*.key`) are excluded from GitHub using `.gitignore`.
+- Session receipts are only generated after actual chat messages are exchanged, not during registration/login.
+- The server checks for replay attacks by validating sequence numbers.
+- All messages are signed and verified using RSA to prevent tampering.
 
-Contributions
-Use git pull and git push to contribute.
+---
 
-Create meaningful commits, for example:
+## Contributions
 
-Add registration and login functionality with database
+- Use `git pull` and `git push` to contribute.
+- Create meaningful commits, for example:
+  - `Add registration and login functionality with database`
+  - `Implement DH key exchange for chat session`
+  - `Add AES encryption and replay protection`
+  - `Generate session receipts after chat completion`
 
-Implement DH key exchange for chat session
+---
 
-Add AES encryption and replay protection
+## License
 
-Generate session receipts after chat completion
+This project is licensed under the MIT License. See `LICENSE` for details.
 
-License
-This project is licensed under the MIT License. See LICENSE for details.
+---
 
 ## References
-Python Cryptography Documentation
-Diffie-Hellman Key Exchange
-AES Encryption
-RSA Signatures
+
+- [Python Cryptography Documentation](https://cryptography.io/en/latest/)
+- [Diffie-Hellman Key Exchange](https://en.wikipedia.org/wiki/Diffie%E2%80%93Hellman_key_exchange)
+- [AES Encryption](https://en.wikipedia.org/wiki/Advanced_Encryption_Standard)
+- [RSA Signatures](https://en.wikipedia.org/wiki/RSA_(cryptosystem))
