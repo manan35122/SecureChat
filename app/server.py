@@ -15,6 +15,7 @@ from cryptography.hazmat.primitives import hashes
 init(autoreset=True)
 
 db = Database(user="root", password="manan35122", database="secure_chat")
+
 server_socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
 server_socket.bind(("0.0.0.0", 12345))
 server_socket.listen(5)
@@ -36,7 +37,7 @@ while True:
         verify_cert(client_cert_bytes, ca_cert_bytes, expected_cn="client.securechat.local")
         print(Fore.GREEN + "Client certificate verified ✅")
 
-        # ----------------- DH parameters -----------------
+        # ----------------- DH parameters for authentication -----------------
         dh_parameters = generate_parameters()
         params_bytes = dh_parameters.parameter_bytes(
             encoding=serialization.Encoding.PEM,
@@ -78,83 +79,91 @@ while True:
                     client_socket.close()
                     continue
 
-        # ----------------- DH key exchange for chat session -----------------
-        client_chat_pub = client_socket.recv(4096)
-        dh_private_chat, dh_public_chat = generate_dh_keypair(dh_parameters)
-        client_socket.send(dh_public_chat)
-        Ks_chat = compute_shared_secret(dh_private_chat, client_chat_pub)
-        K_chat = sha256(Ks_chat).digest()[:16]
-        print(Fore.GREEN + f"Derived AES key for chat: {K_chat.hex()}")
-
-        client_pub_rsa = load_cert_public_key(client_cert_bytes)
-        last_seqno = 0
-        print(Fore.CYAN + "Ready to receive chat messages...")
-
-        while True:
-            msg_bytes = client_socket.recv(4096)
-            if not msg_bytes:
-                break
-            msg_json = json.loads(msg_bytes.decode())
-            seqno = msg_json["seqno"]
-            ts = msg_json["ts"]
-            ct_b64 = msg_json["ct"]
-            sig_b64 = msg_json["sig"]
-
-
-            if seqno <= last_seqno:
-                client_socket.send(b"ERROR: Replay detected")
-                continue
-            last_seqno = seqno
-
-            ct_bytes = base64.b64decode(ct_b64)
-            plaintext = aes_decrypt(ct_bytes, K_chat).decode()
-            sig_bytes = base64.b64decode(sig_b64)
-
-    
-            h_bytes = f"{seqno}{ts}{ct_b64}".encode()
-            try:
-                client_pub_rsa.verify(
-                    sig_bytes,
-                    h_bytes,
-                    padding.PKCS1v15(),
-                    hashes.SHA256()
-                )
-            except Exception:
-                client_socket.send(b"ERROR: Invalid signature")
+        # ----------------- Only proceed to chat if client initiates it -----------------
+        try:
+            client_chat_pub = client_socket.recv(4096)
+            if not client_chat_pub:
+                print(Fore.YELLOW + "Client did not start chat; skipping chat/session setup.")
+                client_socket.close()
                 continue
 
-            save_transcript_entry(
-                peer=auth.username,
-                seqno=seqno,
-                timestamp=ts,
-                ciphertext=ct_bytes,
-                signature=sig_bytes,
-                peer_cert_fingerprint=sha256(client_cert_bytes).hexdigest()
-            )
+            # ----------------- DH key exchange for chat session -----------------
+            dh_private_chat, dh_public_chat = generate_dh_keypair(dh_parameters)
+            client_socket.send(dh_public_chat)
+            Ks_chat = compute_shared_secret(dh_private_chat, client_chat_pub)
+            K_chat = sha256(Ks_chat).digest()[:16]
+            print(Fore.GREEN + f"Derived AES key for chat: {K_chat.hex()}")
 
-            print(Fore.YELLOW + f"[{ts}] {auth.username}: {plaintext}")
-            client_socket.send(b"Message received")
+            client_pub_rsa = load_cert_public_key(client_cert_bytes)
+            last_seqno = 0
+            print(Fore.CYAN + "Ready to receive chat messages...")
 
-        # ----------------- Generate session receipt -----------------
-        
-        # ----------------- Generate session receipt -----------------
-        if last_seqno > 0:
-            try:
-                with open("../certs/server_key.pem", "rb") as f:
-                    server_rsa_priv = load_private_key(f.read())
+            while True:
+                msg_bytes = client_socket.recv(4096)
+                if not msg_bytes:
+                    break
+                msg_json = json.loads(msg_bytes.decode())
+                seqno = msg_json["seqno"]
+                ts = msg_json["ts"]
+                ct_b64 = msg_json["ct"]
+                sig_b64 = msg_json["sig"]
 
-                receipt = generate_session_receipt(
+                # ----------------- Replay protection -----------------
+                if seqno <= last_seqno:
+                    client_socket.send(b"ERROR: Replay detected")
+                    continue
+                last_seqno = seqno
+
+                ct_bytes = base64.b64decode(ct_b64)
+                plaintext = aes_decrypt(ct_bytes, K_chat).decode()
+                sig_bytes = base64.b64decode(sig_b64)
+
+                # ----------------- Signature verification -----------------
+                h_bytes = f"{seqno}{ts}{ct_b64}".encode()
+                try:
+                    client_pub_rsa.verify(
+                        sig_bytes,
+                        h_bytes,
+                        padding.PKCS1v15(),
+                        hashes.SHA256()
+                    )
+                except Exception:
+                    client_socket.send(b"ERROR: Invalid signature")
+                    continue
+
+                # ----------------- Save transcript -----------------
+                save_transcript_entry(
                     peer=auth.username,
-                    rsa_priv_key=server_rsa_priv,
-                    first_seq=1,
-                    last_seq=last_seqno
+                    seqno=seqno,
+                    timestamp=ts,
+                    ciphertext=ct_bytes,
+                    signature=sig_bytes,
+                    peer_cert_fingerprint=sha256(client_cert_bytes).hexdigest()
                 )
-                print(Fore.CYAN + f"Session receipt generated: {receipt}")
-            except Exception as e:
-                print(Fore.RED + f"Error generating session receipt: {e}")
-        else:
-            print(Fore.YELLOW + "No chat messages exchanged; skipping session receipt.")
 
+                print(Fore.YELLOW + f"[{ts}] {auth.username}: {plaintext}")
+                client_socket.send(b"Message received")
+
+            # ----------------- Generate session receipt only if messages were exchanged -----------------
+            if last_seqno > 0:
+                try:
+                    with open("../certs/server_key.pem", "rb") as f:
+                        server_rsa_priv = load_private_key(f.read())
+
+                    receipt = generate_session_receipt(
+                        peer=auth.username,
+                        rsa_priv_key=server_rsa_priv,
+                        first_seq=1,
+                        last_seq=last_seqno
+                    )
+                    print(Fore.CYAN + f"Session receipt generated: {receipt}")
+                except Exception as e:
+                    print(Fore.RED + f"Error generating session receipt: {e}")
+            else:
+                print(Fore.YELLOW + "No chat messages exchanged; skipping session receipt.")
+
+        except Exception as e:
+            print(Fore.YELLOW + f"Chat/session setup skipped: {e}")
 
     except Exception as e:
         print(Fore.RED + f"Error: {e}")
