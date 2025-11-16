@@ -1,111 +1,134 @@
+# SecureChat
 
-# SecureChat – Assignment #2 (CS-3002 Information Security, Fall 2025)
+SecureChat is a secure, end-to-end encrypted chat application built with Python. It implements certificate-based authentication, Diffie-Hellman key exchange, AES encryption for message confidentiality, and session receipts for message integrity. The system includes protection against replay attacks and message tampering.
 
-This repository is the **official code skeleton** for your Assignment #2.  
-You will build a **console-based, PKI-enabled Secure Chat System** in **Python**, demonstrating how cryptographic primitives combine to achieve:
+---
 
-**Confidentiality, Integrity, Authenticity, and Non-Repudiation (CIANR)**.
+## Features
 
+1. **User Authentication**
+   - Registration and login with MySQL database
+   - Certificate-based authentication (PKI)
+   
+2. **Secure Communication**
+   - Diffie-Hellman key exchange to establish session keys
+   - AES encryption for chat messages
+   - RSA signatures for message integrity
 
-## 🧩 Overview
+3. **Security Protections**
+   - Replay attack detection
+   - Message tampering detection
+   - Session receipts to verify all messages in a session
 
-You are provided only with the **project skeleton and file hierarchy**.  
-Each file contains docstrings and `TODO` markers describing what to implement.
+4. **Logging & Transcripts**
+   - All chat messages are logged to transcripts
+   - Session receipts generated after chat completion
 
-Your task is to:
-- Implement the **application-layer protocol**.
-- Integrate cryptographic primitives correctly to satisfy the assignment spec.
-- Produce evidence of security properties via Wireshark, replay/tamper tests, and signed session receipts.
+5. **Testing**
+   - Scripts for replay attacks and tampering testing
 
-## 🏗️ Folder Structure
-```
-securechat-skeleton/
+---
+
+## Project Structure
+SecureChat/
+│
 ├─ app/
-│  ├─ client.py              # Client workflow (plain TCP, no TLS)
-│  ├─ server.py              # Server workflow (plain TCP, no TLS)
-│  ├─ crypto/
-│  │  ├─ aes.py              # AES-128(ECB)+PKCS#7 (use cryptography lib)
-│  │  ├─ dh.py               # Classic DH helpers + key derivation
-│  │  ├─ pki.py              # X.509 validation (CA signature, validity, CN)
-│  │  └─ sign.py             # RSA SHA-256 sign/verify (PKCS#1 v1.5)
-│  ├─ common/
-│  │  ├─ protocol.py         # Pydantic message models (hello/login/msg/receipt)
-│  │  └─ utils.py            # Helpers (base64, now_ms, sha256_hex)
-│  └─ storage/
-│     ├─ db.py               # MySQL user store (salted SHA-256 passwords)
-│     └─ transcript.py       # Append-only transcript + transcript hash
-├─ scripts/
-│  ├─ gen_ca.py              # Create Root CA (RSA + self-signed X.509)
-│  └─ gen_cert.py            # Issue client/server certs signed by Root CA
-├─ tests/manual/NOTES.md     # Manual testing + Wireshark evidence checklist
-├─ certs/.keep               # Local certs/keys (gitignored)
-├─ transcripts/.keep         # Session logs (gitignored)
-├─ .env.example              # Sample configuration (no secrets)
-├─ .gitignore                # Ignore secrets, binaries, logs, and certs
-├─ requirements.txt          # Minimal dependencies
-└─ .github/workflows/ci.yml  # Compile-only sanity check (no execution)
-```
+│ ├─ server.py # Main server file
+│ ├─ replay_attack.py # Replay attack testing script
+│ ├─ tamper.py # Message tampering testing script
+│
+├─ crypto/
+│ ├─ aes.py # AES encryption/decryption
+│ ├─ dh.py # Diffie-Hellman key exchange
+│ └─ pki.py # Certificate verification and RSA functions
+│
+├─ storage/
+│ ├─ db.py # Database (MySQL) handling
+│ └─ transcript.py # Transcript saving and session receipt
+│
+├─ common/
+│ └─ protocol.py # Authentication message protocol
+│
+├─ certs/ # Certificates and keys (do NOT push to GitHub)
+│ ├─ server_cert.pem
+│ ├─ server_key.pem
+│ └─ ca_cert.pem
+│
+├─ .venv/ # Virtual environment (ignored in Git)
+├─ .gitignore
+└─ README.md
 
-## ⚙️ Setup Instructions
+---
 
-1. **Fork this repository** to your own GitHub account(using official nu email).  
-   All development and commits must be performed in your fork.
+## Installation
 
-2. **Set up environment**:
-   ```bash
-   python3 -m venv .venv && source .venv/bin/activate
-   pip install -r requirements.txt
-   cp .env.example .env
-   ```
+1. Clone the repository:
+```bash
+git clone <your-repo-url>
+cd SecureChat
+Create and activate a virtual environment:
 
-3. **Initialize MySQL** (recommended via Docker):
-   ```bash
-   docker run -d --name securechat-db        -e MYSQL_ROOT_PASSWORD=rootpass        -e MYSQL_DATABASE=securechat        -e MYSQL_USER=scuser        -e MYSQL_PASSWORD=scpass        -p 3306:3306 mysql:8
-   ```
+bash
+Copy code
+python -m venv .venv
+# Windows
+.venv\Scripts\activate
+# macOS/Linux
+source .venv/bin/activate
+Install dependencies:
 
-4. **Create tables**:
-   ```bash
-   python -m app.storage.db --init
-   ```
+bash
+Copy code
+pip install -r requirements.txt
+Setup MySQL database:
 
-5. **Generate certificates** (after implementing the scripts):
-   ```bash
-   python scripts/gen_ca.py --name "FAST-NU Root CA"
-   python scripts/gen_cert.py --cn server.local --out certs/server
-   python scripts/gen_cert.py --cn client.local --out certs/client
-   ```
+sql
+Copy code
+CREATE DATABASE secure_chat;
+CREATE USER 'root'@'localhost' IDENTIFIED BY '<your-password>';
+GRANT ALL PRIVILEGES ON secure_chat.* TO 'root'@'localhost';
+Usage
+Run the server:
 
-6. **Run components** (after implementation):
-   ```bash
-   python -m app.server
-   # in another terminal:
-   python -m app.client
-   ```
+bash
+Copy code
+cd app
+python server.py
+Run testing scripts (optional):
 
-## 🚫 Important Rules
+bash
+Copy code
+python replay_attack.py
+python tamper.py
+Connect clients using a client application (not included here) that follows the SecureChat protocol.
 
-- **Do not use TLS/SSL or any secure-channel abstraction**  
-  (e.g., `ssl`, HTTPS, WSS, OpenSSL socket wrappers).  
-  All crypto operations must occur **explicitly** at the application layer.
+Security Notes
+All certificates (*.pem) and keys (*.key) are excluded from GitHub using .gitignore.
 
-- You are **not required** to implement AES, RSA, or DH math, Use any of the available libraries.
-- Do **not commit secrets** (certs, private keys, salts, `.env` values).
-- Your commits must reflect progressive development — at least **10 meaningful commits**.
+Session receipts are only generated after actual chat messages are exchanged, not during registration/login.
 
-## 🧾 Deliverables
+The server checks for replay attacks by validating sequence numbers.
 
-When submitting on Google Classroom (GCR):
+All messages are signed and verified using RSA to prevent tampering.
 
-1. A ZIP of your **GitHub fork** (repository).
-2. MySQL schema dump and a few sample records.
-3. Updated **README.md** explaining setup, usage, and test outputs.
-4. `RollNumber-FullName-Report-A02.docx`
-5. `RollNumber-FullName-TestReport-A02.docx`
+Contributions
+Use git pull and git push to contribute.
 
-## 🧪 Test Evidence Checklist
+Create meaningful commits, for example:
 
-✔ Wireshark capture (encrypted payloads only)  
-✔ Invalid/self-signed cert rejected (`BAD_CERT`)  
-✔ Tamper test → signature verification fails (`SIG_FAIL`)  
-✔ Replay test → rejected by seqno (`REPLAY`)  
-✔ Non-repudiation → exported transcript + signed SessionReceipt verified offline  
+Add registration and login functionality with database
+
+Implement DH key exchange for chat session
+
+Add AES encryption and replay protection
+
+Generate session receipts after chat completion
+
+License
+This project is licensed under the MIT License. See LICENSE for details.
+
+## References
+Python Cryptography Documentation
+Diffie-Hellman Key Exchange
+AES Encryption
+RSA Signatures
