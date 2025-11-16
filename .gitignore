@@ -1,0 +1,26 @@
+# Created by venv; see https://docs.python.org/3/library/venv.html
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.env
+.venv/
+
+# Certificates and keys (keep them local)
+certs/
+*.pem
+*.key
+
+# Logs and transcripts
+transcripts/
+*.log
+
+# IDE files (optional)
+.vscode/
+*.idea/
+
+# OS-specific files
+.DS_Store
+Thumbs.db
