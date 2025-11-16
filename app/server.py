@@ -136,16 +136,25 @@ while True:
             client_socket.send(b"Message received")
 
         # ----------------- Generate session receipt -----------------
-        with open("../certs/server_key.pem", "rb") as f:
-            server_rsa_priv = load_private_key(f.read())
+        
+        # ----------------- Generate session receipt -----------------
+        if last_seqno > 0:
+            try:
+                with open("../certs/server_key.pem", "rb") as f:
+                    server_rsa_priv = load_private_key(f.read())
 
-        receipt = generate_session_receipt(
-            peer=auth.username,
-            rsa_priv_key=server_rsa_priv,
-            first_seq=1,
-            last_seq=last_seqno
-        )
-        print(Fore.CYAN + f"Session receipt generated: {receipt}")
+                receipt = generate_session_receipt(
+                    peer=auth.username,
+                    rsa_priv_key=server_rsa_priv,
+                    first_seq=1,
+                    last_seq=last_seqno
+                )
+                print(Fore.CYAN + f"Session receipt generated: {receipt}")
+            except Exception as e:
+                print(Fore.RED + f"Error generating session receipt: {e}")
+        else:
+            print(Fore.YELLOW + "No chat messages exchanged; skipping session receipt.")
+
 
     except Exception as e:
         print(Fore.RED + f"Error: {e}")
