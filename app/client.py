@@ -153,7 +153,6 @@ def main():
         ack = sock.recv(4096)
         print(Fore.YELLOW + ack.decode())
 
-    # ----------------- Generate session receipt -----------------
     receipt = generate_session_receipt(
         peer=username,
         rsa_priv_key=client_rsa_priv,
