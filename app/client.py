@@ -99,7 +99,7 @@ def main():
     K_chat = sha256(Ks_chat).digest()[:16]
     print(Fore.GREEN + f"Derived chat AES key: {K_chat.hex()}")
 
-    # Load RSA private key
+   
     with open("../certs/client_key.pem", "rb") as f:
         client_rsa_priv = load_private_key(f.read())
 
@@ -113,14 +113,14 @@ def main():
         seqno += 1
         ts = now_ms()
 
-        # AES encrypt
+        
         ct_bytes = aes_encrypt(msg_text.encode(), K_chat)
         ct_b64 = base64.b64encode(ct_bytes).decode()
 
-        # Compute hash for signature
+       
         h_bytes = f"{seqno}{ts}{ct_b64}".encode()
 
-        # Sign with RSA
+    
         signature = client_rsa_priv.sign(
             h_bytes,
             padding.PKCS1v15(),
@@ -128,7 +128,7 @@ def main():
         )
         sig_b64 = base64.b64encode(signature).decode()
 
-        # Save to transcript
+    
         save_transcript_entry(
             peer=username,
             seqno=seqno,
@@ -147,7 +147,7 @@ def main():
         }
 
         packet_json = json.dumps(msg_json).encode()
-        print("DEBUG PACKET SENT:", packet_json.decode())   # <-- EXACT JSON SENT
+        print("DEBUG PACKET SENT:", packet_json.decode())   
         sock.send(packet_json)
 
         ack = sock.recv(4096)

@@ -100,7 +100,7 @@ while True:
             ct_b64 = msg_json["ct"]
             sig_b64 = msg_json["sig"]
 
-            # Replay protection
+
             if seqno <= last_seqno:
                 client_socket.send(b"ERROR: Replay detected")
                 continue
@@ -110,7 +110,7 @@ while True:
             plaintext = aes_decrypt(ct_bytes, K_chat).decode()
             sig_bytes = base64.b64decode(sig_b64)
 
-            # Verify signature
+    
             h_bytes = f"{seqno}{ts}{ct_b64}".encode()
             try:
                 client_pub_rsa.verify(
