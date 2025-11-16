@@ -1,26 +1,18 @@
-# app/crypto/pki.py
 from cryptography import x509
 from cryptography.hazmat.primitives import serialization, hashes
 from cryptography.hazmat.primitives.asymmetric import padding
-from datetime import datetime
+from datetime import datetime, timezone
+from cryptography.hazmat.primitives.asymmetric import rsa
+from typing import Union
 
 def verify_cert(cert_pem: bytes, ca_cert_pem: bytes, expected_cn: str) -> bool:
     """
     Verify a certificate against a CA certificate and expected CN.
-    
-    Args:
-        cert_pem: certificate to verify (bytes)
-        ca_cert_pem: root CA certificate (bytes)
-        expected_cn: expected Common Name (string)
-    
-    Returns:
-        True if certificate is valid, raises ValueError otherwise
     """
-    # Load certificates
     cert = x509.load_pem_x509_certificate(cert_pem)
     ca_cert = x509.load_pem_x509_certificate(ca_cert_pem)
 
-    # 1. Verify signature chain
+    # Verify signature chain
     ca_public_key = ca_cert.public_key()
     try:
         ca_public_key.verify(
@@ -32,14 +24,37 @@ def verify_cert(cert_pem: bytes, ca_cert_pem: bytes, expected_cn: str) -> bool:
     except Exception as e:
         raise ValueError(f"Certificate signature invalid: {e}")
 
-    # 2. Check CN
+    # Check CN
     cn = cert.subject.get_attributes_for_oid(x509.NameOID.COMMON_NAME)[0].value
     if cn != expected_cn:
         raise ValueError(f"CN mismatch: expected '{expected_cn}', got '{cn}'")
 
-    # 3. Check validity period
-    now = datetime.utcnow()
-    if not (cert.not_valid_before <= now <= cert.not_valid_after):
-        raise ValueError("Certificate is expired or not yet valid")
+    # Check validity period
+    now = datetime.now(timezone.utc)
+    if not (cert.not_valid_before_utc <= now <= cert.not_valid_after_utc):
+        raise ValueError("Certificate expired or not yet valid")
 
     return True
+
+
+def load_cert_public_key(cert_pem: bytes):
+    """
+    Extract the public key from a PEM certificate (for verifying signatures).
+    Returns a cryptography public key object.
+    """
+    cert = x509.load_pem_x509_certificate(cert_pem)
+    return cert.public_key()
+def load_private_key(pem_data: bytes, password: Union[bytes, None] = None) -> rsa.RSAPrivateKey:
+    """
+    Load an RSA private key from PEM bytes.
+    """
+    return serialization.load_pem_private_key(pem_data, password=password)
+
+# ------------------------
+# Load an RSA public key from PEM
+# ------------------------
+def load_public_key(pem_data: bytes) -> rsa.RSAPublicKey:
+    """
+    Load an RSA public key from PEM bytes.
+    """
+    return serialization.load_pem_public_key(pem_data)
