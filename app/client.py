@@ -146,8 +146,7 @@ def main():
             "sig": sig_b64
         }
 
-        packet_json = json.dumps(msg_json).encode()
-        print("DEBUG PACKET SENT:", packet_json.decode())   
+        packet_json = json.dumps(msg_json).encode()  
         sock.send(packet_json)
 
         ack = sock.recv(4096)
