@@ -1,4 +1,4 @@
-# app/storage/db.py
+
 import os
 from hashlib import sha256
 import mysql.connector
@@ -36,7 +36,6 @@ class Database:
         """
         Register a new user securely with salted SHA256 password
         """
-        # 1. Check if username or email already exists
         self.cursor.execute(
             "SELECT username FROM users WHERE username=%s OR email=%s",
             (username, email)
@@ -44,13 +43,11 @@ class Database:
         if self.cursor.fetchone():
             raise ValueError("Username or email already exists")
 
-        # 2. Generate 16-byte salt
+
         salt = os.urandom(16)
 
-        # 3. Compute salted SHA256 hash
-        pwd_hash = sha256(salt + password.encode()).hexdigest()
 
-        # 4. Store user in DB
+        pwd_hash = sha256(salt + password.encode()).hexdigest()
         self.cursor.execute(
             "INSERT INTO users (email, username, salt, pwd_hash) VALUES (%s, %s, %s, %s)",
             (email, username, salt, pwd_hash)
@@ -61,19 +58,15 @@ class Database:
         """
         Verify login credentials
         """
-        # 1. Fetch salt and stored hash
         self.cursor.execute(
             "SELECT salt, pwd_hash FROM users WHERE username=%s",
             (username,)
         )
         result = self.cursor.fetchone()
         if not result:
-            return False  # user not found
+            return False  
 
         salt, stored_hash = result
-
-        # 2. Compute SHA256(salt || password)
         computed_hash = sha256(salt + password.encode()).hexdigest()
 
-        # 3. Compare hashes
         return computed_hash == stored_hash

@@ -1,17 +1,14 @@
-# app/storage/transcript.py
+
 import json
 import os
 import base64
 from pathlib import Path
 from hashlib import sha256
 
-# Directory for transcript logs
 TRANSCRIPT_DIR = Path(__file__).parent.parent.parent / "transcripts"
 TRANSCRIPT_DIR.mkdir(parents=True, exist_ok=True)
 
-# -------------------------------
-# Save chat message to transcript
-# -------------------------------
+
 def save_message(chat_msg: dict):
     """
     Save a single chat message to the sender's transcript file.
@@ -39,10 +36,6 @@ def save_transcript_entry(peer: str, seqno: int, timestamp: int, ciphertext: byt
     with open(transcript_file, "a", encoding="utf-8") as f:
         f.write(line + "\n")
 
-
-# -------------------------------
-# Read transcript
-# -------------------------------
 def read_transcript(username: str):
     """
     Read the transcript of a user.
@@ -61,10 +54,6 @@ def read_transcript(username: str):
                 continue
     return messages
 
-
-# -------------------------------
-# Compute transcript hash
-# -------------------------------
 def compute_transcript_hash(peer: str) -> bytes:
     """
     Compute SHA256 hash of concatenated transcript lines.
@@ -76,10 +65,6 @@ def compute_transcript_hash(peer: str) -> bytes:
         all_lines = f.read()
     return sha256(all_lines.encode()).digest()
 
-
-# -------------------------------
-# Generate session receipt
-# -------------------------------
 def generate_session_receipt(peer: str, rsa_priv_key, first_seq: int, last_seq: int) -> dict:
     """
     Create a signed session receipt JSON.
@@ -105,7 +90,6 @@ def generate_session_receipt(peer: str, rsa_priv_key, first_seq: int, last_seq: 
         "sig": base64.b64encode(signature).decode()
     }
 
-    # Save receipt locally
     receipt_file = TRANSCRIPT_DIR / f"{peer}_session_receipt.json"
     with open(receipt_file, "w", encoding="utf-8") as f:
         json.dump(receipt, f, indent=2)
