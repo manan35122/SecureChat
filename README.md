@@ -67,7 +67,7 @@ SecureChat/
 
 1. Clone the repository:
 ```bash
-git clone <your-repo-url>
+git clone https://github.com/manan35122/SecureChat.git
 cd SecureChat
 ```
 
